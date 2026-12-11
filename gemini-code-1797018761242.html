@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jogo de Adivinhação</title>
+  <style>
+    :root {
+      --bg-1: #0f172a;
+      --bg-2: #1e293b;
+      --card: rgba(30, 41, 59, 0.92);
+      --card-border: rgba(148, 163, 184, 0.18);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top left, #1d4ed8 0%, var(--bg-1) 42%, #090d16 100%);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 20;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 620px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 26px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      backdrop-filter: blur(12px);
+      position: relative;
+      z-index: 10;
+    }
+
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .title-group h1 {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .title-group p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      margin-top: 4px;
+    }
+
+    .icon-btn {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.96);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 520px) {
+      .controls {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .control-box {
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .control-label {
+      display: block;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .segmented.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .seg-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .seg-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(129, 140, 248, 0.2));
+      border-color: rgba(56, 189, 248, 0.5);
+      color: var(--text);
+    }
+
+    .scoreboard {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .stat {
+      background: rgba(15, 23, 42, 0.5);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .stat-label {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .stage {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+
+    .range-badge {
+      display: inline-block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .guess-form {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .guess-input {
+      flex: 1;
+      background: rgba(2, 6, 23, 0.7);
+      border: 1.5px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text);
+      font-size: 1.05rem;
+      font-weight: 700;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .guess-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border: none;
+      color: #090d16;
+      font-weight: 800;
+      font-size: 0.95rem;
+      padding: 0 20px;
+      border-radius: 12px;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.95;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary {
+      background: rgba(148, 163, 184, 0.14);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      padding: 9px 14px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(148, 163, 184, 0.22);
+      border-color: rgba(148, 163, 184, 0.4);
+    }
+
+    .feedback {
+      min-height: 48px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.7);
+      border-left: 4px solid var(--accent);
+      font-size: 0.96rem;
+      line-height: 1.45;
+      display: flex;
+      align-items: center;
+    }
+
+    .feedback.win {
+      border-left-color: var(--success);
+      background: rgba(34, 197, 94, 0.12);
+    }
+
+    .feedback.lose {
+      border-left-color: var(--danger);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .feedback.hint {
+      border-left-color: var(--warn);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .grid-section {
+      margin-top: 16px;
+    }
+
+    .grid-section.hidden {
+      display: none;
+    }
+
+    .grid-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .number-grid {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 6px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    @media (max-width: 480px) {
+      .number-grid {
+        grid-template-columns: repeat(5, 1fr);
+      }
+    }
+
+    .num-cell {
+      padding: 8px 4px;
+      border-radius: 9px;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(30, 41, 59, 0.75);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .num-cell:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.18);
+    }
+
+    .num-cell:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .num-cell.eliminated {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .num-cell.correct {
+      background: rgba(34, 197, 94, 0.25);
+      border-color: var(--success);
+      color: #86efac;
+      opacity: 1;
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .history {
+      margin-top: 16px;
+      border-top: 1px solid var(--card-border);
+      padding-top: 14px;
+    }
+
+    .history-title {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .history-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 150px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: rgba(15, 23, 42, 0.45);
+      padding: 7px 10px;
+      border-radius: 9px;
+    }
+
+    .python-panel {
+      margin-top: 16px;
+      border-top: 1px solid var(--card-border);
+      padding-top: 14px;
+    }
+
+    .python-box {
+      margin-top: 10px;
+      background: #020617;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 12px;
+      display: none;
+    }
+
+    .python-box.open {
+      display: block;
+    }
+
+    .python-toolbar {
+      display: flex;
+      justify-content: flex-end;
+      margin-bottom: 8px;
+    }
+
+    pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.45;
+      color: #e2e8f0;
+      overflow-x: auto;
+      white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <main class="app">
+    <header class="header">
+      <div class="title-group">
+        <h1>Jogo de Adivinhação</h1>
+        <p id="subtitle">Modo Clássico: 1 a 10 com 1 tentativa.</p>
+      </div>
+      <button type="button" class="icon-btn" id="sound-btn" aria-label="Alternar som" title="Alternar som"></button>
+    </header>
+
+    <section class="controls" aria-label="Configurações do jogo">
+      <div class="control-box">
+        <span class="control-label">Modo de jogo</span>
+        <div class="segmented two-col" role="group" aria-label="Modo de jogo">
+          <button type="button" class="seg-btn active" data-mode="classic">Clássico</button>
+          <button type="button" class="seg-btn" data-mode="hints">Com dicas</button>
+        </div>
+      </div>
+
+      <div class="control-box">
+        <span class="control-label">Intervalo</span>
+        <div class="segmented" role="group" aria-label="Intervalo numérico">
+          <button type="button" class="seg-btn active" data-max="10">1–10</button>
+          <button type="button" class="seg-btn" data-max="50">1–50</button>
+          <button type="button" class="seg-btn" data-max="100">1–100</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="scoreboard" aria-label="Placar">
+      <div class="stat">
+        <div class="stat-value" id="score-wins">0</div>
+        <div class="stat-label">Vitórias</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="score-streak">0</div>
+        <div class="stat-label">Sequência</div>
+      </div>
+      <div class="stat">
+        <div class="stat-value" id="score-rounds">0</div>
+        <div class="stat-label">Partidas</div>
+      </div>
+    </section>
+
+    <section class="stage">
+      <span class="range-badge" id="range-badge">Adivinhe de 1 a 10</span>
+
+      <form class="guess-form" id="guess-form" novalidate>
+        <input
+          type="number"
+          id="guess-input"
+          class="guess-input"
+          min="1"
+          max="10"
+          step="1"
+          inputmode="numeric"
+          placeholder="Digite um número..."
+          aria-label="Digite seu palpite"
+          required
+        />
+        <button type="submit" class="btn-primary" id="submit-btn">Chutar</button>
+      </form>
+
+      <div class="feedback" id="feedback" role="status" aria-live="polite">
+        Escolha um número para começar a rodada.
+      </div>
+
+      <div class="grid-section hidden" id="grid-section">
+        <div class="grid-header">
+          <span>Grade rápida</span>
+          <span id="attempts-info">Tentativas usadas: 0</span>
+        </div>
+        <div class="number-grid" id="number-grid"></div>
+      </div>
+
+      <div class="footer-actions">
+        <button type="button" class="btn-secondary" id="new-round-btn">Nova rodada</button>
+        <button type="button" class="btn-secondary" id="reset-score-btn">Zerar placar</button>
+      </div>
+    </section>
+
+    <section class="history">
+      <div class="history-title">Últimas rodadas</div>
+      <ul class="history-list" id="history-list"></ul>
+    </section>
+
+    <section class="python-panel">
+      <button type="button" class="btn-secondary" id="toggle-python-btn">Ver código Python corrigido</button>
+      <div class="python-box" id="python-box">
+        <div class="python-toolbar">
+          <button type="button" class="btn-secondary" id="copy-python-btn">Copiar Python</button>
+        </div>
+        <pre id="python-code"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const PYTHON_SOURCE = [
+        'import secrets',
+        '',
+        '',
+        'def pedir_palpite(minimo: int, maximo: int) -> int:',
+        '    while True:',
+        '        entrada = input(f"Adivinhe o número de {minimo} a {maximo}: ").strip()',
+        '        try:',
+        '            palpite = int(entrada)',
+        '        except ValueError:',
+        '            print("Entrada inválida! Digite apenas um número inteiro.")',
+        '            continue',
+        '',
+        '        if palpite < minimo or palpite > maximo:',
+        '            print(f"Fora do intervalo! Escolha um número entre {minimo} e {maximo}.")',
+        '            continue',
+        '',
+        '        return palpite',
+        '',
+        '',
+        'def jogar() -> None:',
+        '    print("=== JOGO DE ADIVINHAÇÃO ===")',
+        '    minimo, maximo = 1, 10',
+        '    numero_secreto = minimo + secrets.randbelow(maximo - minimo + 1)',
+        '    palpite = pedir_palpite(minimo, maximo)',
+        '',
+        '    if palpite == numero_secreto:',
+        '        print("Parabéns! Você acertou!")',
+        '    else:',
+        '        print("Você errou!")',
+        '        print("O número correto era:", numero_secreto)',
+        '',
+        '',
+        'if __name__ == "__main__":',
+        '    jogar()'
+      ].join('\n');
+
+      const state = {
+        mode: 'classic', // 'classic' | 'hints'
+        min: 1,
+        max: 10,
+        secret: 1,
+        attempts: 0,
+        roundOver: false,
+        eliminated: new Set(),
+        wins: 0,
+        streak: 0,
+        rounds: 0,
+        soundEnabled: true,
+        history: []
+      };
+
+      const el = {
+        subtitle: document.getElementById('subtitle'),
+        soundBtn: document.getElementById('sound-btn'),
+        modeButtons: Array.from(document.querySelectorAll('[data-mode]')),
+        maxButtons: Array.from(document.querySelectorAll('[data-max]')),
+        scoreWins: document.getElementById('score-wins'),
+        scoreStreak: document.getElementById('score-streak'),
+        scoreRounds: document.getElementById('score-rounds'),
+        rangeBadge: document.getElementById('range-badge'),
+        guessForm: document.getElementById('guess-form'),
+        guessInput: document.getElementById('guess-input'),
+        submitBtn: document.getElementById('submit-btn'),
+        feedback: document.getElementById('feedback'),
+        gridSection: document.getElementById('grid-section'),
+        attemptsInfo: document.getElementById('attempts-info'),
+        numberGrid: document.getElementById('number-grid'),
+        newRoundBtn: document.getElementById('new-round-btn'),
+        resetScoreBtn: document.getElementById('reset-score-btn'),
+        historyList: document.getElementById('history-list'),
+        togglePythonBtn: document.getElementById('toggle-python-btn'),
+        pythonBox: document.getElementById('python-box'),
+        copyPythonBtn: document.getElementById('copy-python-btn'),
+        pythonCode: document.getElementById('python-code'),
+        confettiCanvas: document.getElementById('confetti-canvas')
+      };
+
+      let audioCtx = null;
+
+      function ensureAudioContext() {
+        if (!state.soundEnabled) return null;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) {
+          audioCtx = new Ctx();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(function () {});
+        }
+        return audioCtx;
+      }
+
+      function playTone(freq, duration, type, delaySec) {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        const startTime = ctx.currentTime + (delaySec || 0);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, startTime);
+        gain.gain.setValueAtTime(0.001, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.12, startTime + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startTime);
+        osc.stop(startTime + duration + 0.02);
+      }
+
+      function playWinSound() {
+        playTone(523.25, 0.14, 'triangle', 0);
+        playTone(659.25, 0.14, 'triangle', 0.11);
+        playTone(783.99, 0.24, 'triangle', 0.22);
+      }
+
+      function playLoseSound() {
+        playTone(300, 0.18, 'sawtooth', 0);
+        playTone(210, 0.25, 'sawtooth', 0.16);
+      }
+
+      function playHintSound(higher) {
+        playTone(higher ? 440 : 340, 0.11, 'sine', 0);
+      }
+
+      function renderSoundIcon() {
+        el.soundBtn.textContent = '';
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', '20');
+        svg.setAttribute('height', '20');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+
+        const speaker = document.createElementNS(svgNS, 'polygon');
+        speaker.setAttribute('points', '11 5 6 9 2 9 2 15 6 15 11 19 11 5');
+        svg.appendChild(speaker);
+
+        if (state.soundEnabled) {
+          const wave1 = document.createElementNS(svgNS, 'path');
+          wave1.setAttribute('d', 'M15.54 8.46a5 5 0 0 1 0 7.07');
+          const wave2 = document.createElementNS(svgNS, 'path');
+          wave2.setAttribute('d', 'M19.07 4.93a10 10 0 0 1 0 14.14');
+          svg.appendChild(wave1);
+          svg.appendChild(wave2);
+        } else {
+          const line1 = document.createElementNS(svgNS, 'line');
+          line1.setAttribute('x1', '23');
+          line1.setAttribute('y1', '9');
+          line1.setAttribute('x2', '17');
+          line1.setAttribute('y2', '15');
+          const line2 = document.createElementNS(svgNS, 'line');
+          line2.setAttribute('x1', '17');
+          line2.setAttribute('y1', '9');
+          line2.setAttribute('x2', '23');
+          line2.setAttribute('y2', '15');
+          svg.appendChild(line1);
+          svg.appendChild(line2);
+        }
+
+        el.soundBtn.appendChild(svg);
+      }
+
+      // Sorteio uniforme sem viés de módulo usando crypto.getRandomValues
+      function randomIntInclusive(min, max) {
+        const range = max - min + 1;
+        if (range <= 1) return min;
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+          const maxUint32 = 0xffffffff;
+          const limit = maxUint32 - (maxUint32 % range);
+          const buf = new Uint32Array(1);
+          let value = 0;
+          do {
+            window.crypto.getRandomValues(buf);
+            value = buf[0];
+          } while (value >= limit);
+          return min + (value % range);
+        }
+        return min + Math.floor(Math.random() * range);
+      }
+
+      function setFeedback(text, kind) {
+        el.feedback.textContent = text;
+        el.feedback.className = 'feedback' + (kind ? ' ' + kind : '');
+      }
+
+      function updateScoreboard() {
+        el.scoreWins.textContent = String(state.wins);
+        el.scoreStreak.textContent = String(state.streak);
+        el.scoreRounds.textContent = String(state.rounds);
+      }
+
+      function addHistoryEntry(text) {
+        state.history.unshift(text);
+        if (state.history.length > 8) {
+          state.history.pop();
+        }
+        el.historyList.textContent = '';
+        state.history.forEach(function (entryText) {
+          const li = document.createElement('li');
+          li.className = 'history-item';
+          li.textContent = entryText;
+          el.historyList.appendChild(li);
+        });
+      }
+
+      function buildNumberGrid() {
+        el.numberGrid.textContent = '';
+        for (let n = state.min; n <= state.max; n += 1) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'num-cell';
+          btn.textContent = String(n);
+          btn.dataset.num = String(n);
+
+          if (state.eliminated.has(n)) {
+            btn.classList.add('eliminated');
+            btn.disabled = true;
+          } else if (state.roundOver && n === state.secret) {
+            btn.classList.add('correct');
+            btn.disabled = true;
+          } else if (state.roundOver) {
+            btn.disabled = true;
+          }
+
+          el.numberGrid.appendChild(btn);
+        }
+      }
+
+      function updateGridVisuals() {
+        el.attemptsInfo.textContent = 'Tentativas usadas: ' + String(state.attempts);
+        const cells = el.numberGrid.querySelectorAll('.num-cell');
+        cells.forEach(function (cell) {
+          const n = Number(cell.dataset.num);
+          cell.classList.remove('eliminated', 'correct');
+          if (state.eliminated.has(n)) {
+            cell.classList.add('eliminated');
+            cell.disabled = true;
+          } else if (state.roundOver && n === state.secret) {
+            cell.classList.add('correct');
+            cell.disabled = true;
+          } else {
+            cell.disabled = state.roundOver;
+          }
+        });
+      }
+
+      function startNewRound(silentMessage) {
+        state.secret = randomIntInclusive(state.min, state.max);
+        state.attempts = 0;
+        state.roundOver = false;
+        state.eliminated.clear();
+
+        el.guessInput.min = String(state.min);
+        el.guessInput.max = String(state.max);
+        el.guessInput.value = '';
+        el.guessInput.disabled = false;
+        el.submitBtn.disabled = false;
+
+        el.rangeBadge.textContent = 'Adivinhe de ' + String(state.min) + ' a ' + String(state.max);
+
+        if (state.mode === 'classic') {
+          el.subtitle.textContent = 'Modo Clássico: 1 a ' + String(state.max) + ' com 1 tentativa.';
+          el.gridSection.classList.add('hidden');
+        } else {
+          el.subtitle.textContent = 'Modo com dicas: descubra o número de 1 a ' + String(state.max) + '.';
+          el.gridSection.classList.remove('hidden');
+          buildNumberGrid();
+        }
+
+        if (!silentMessage) {
+          setFeedback('Nova rodada iniciada! Digite um número entre ' + String(state.min) + ' e ' + String(state.max) + '.', '');
+        }
+        el.guessInput.focus();
+      }
+
+      function parseStrictGuess(rawValue) {
+        const trimmed = String(rawValue || '').trim();
+        if (!/^\d+$/.test(trimmed)) {
+          return { ok: false, message: 'Entrada inválida! Digite apenas um número inteiro.' };
+        }
+        const value = Number(trimmed);
+        if (!Number.isSafeInteger(value)) {
+          return { ok: false, message: 'Número fora do limite suportado.' };
+        }
+        if (value < state.min || value > state.max) {
+          return {
+            ok: false,
+            message: 'Fora do intervalo! Escolha um número entre ' + String(state.min) + ' e ' + String(state.max) + '.'
+          };
+        }
+        return { ok: true, value: value };
+      }
+
+      function eliminateRange(fromInclusive, toInclusive) {
+        for (let i = fromInclusive; i <= toInclusive; i += 1) {
+          if (i >= state.min && i <= state.max) {
+            state.eliminated.add(i);
+          }
+        }
+      }
+
+      function launchConfetti() {
+        const ctx = el.confettiCanvas.getContext('2d');
+        if (!ctx) return;
+
+        const dpr = window.devicePixelRatio || 1;
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        el.confettiCanvas.width = Math.floor(width * dpr);
+        el.confettiCanvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const colors = ['#38bdf8', '#818cf8', '#22c55e', '#f59e0b', '#f472b6'];
+        const pieces = [];
+        for (let i = 0; i < 85; i += 1) {
+          pieces.push({
+            x: randomIntInclusive(0, Math.max(1, width)),
+            y: randomIntInclusive(-120, -10),
+            w: randomIntInclusive(6, 12),
+            h: randomIntInclusive(4, 8),
+            vx: (randomIntInclusive(-25, 25)) / 10,
+            vy: (randomIntInclusive(25, 60)) / 10,
+            rot: randomIntInclusive(0, 360) * (Math.PI / 180),
+            vRot: (randomIntInclusive(-10, 10)) / 100,
+            color: colors[i % colors.length]
+          });
+        }
+
+        let frames = 0;
+        function tick() {
+          frames += 1;
+          ctx.clearRect(0, 0, width, height);
+          let active = 0;
+
+          pieces.forEach(function (p) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vRot;
+            if (p.y < height + 20) {
+              active += 1;
+              ctx.save();
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+              ctx.restore();
+            }
+          });
+
+          if (active > 0 && frames < 160) {
+            window.requestAnimationFrame(tick);
+          } else {
+            ctx.clearRect(0, 0, width, height);
+          }
+        }
+
+        window.requestAnimationFrame(tick);
+      }
+
+      function finishRoundWon() {
+        state.roundOver = true;
+        state.wins += 1;
+        state.streak += 1;
+        state.rounds += 1;
+        updateScoreboard();
+
+        el.guessInput.disabled = true;
+        el.submitBtn.disabled = true;
+
+        const tentativaLabel = state.attempts === 1 ? '1 tentativa' : String(state.attempts) + ' tentativas';
+        setFeedback('Parabéns! Você acertou o número ' + String(state.secret) + ' em ' + tentativaLabel + '!', 'win');
+        addHistoryEntry('Acertou ' + String(state.secret) + ' (1-' + String(state.max) + ', ' + tentativaLabel + ').');
+        playWinSound();
+        launchConfetti();
+        if (state.mode === 'hints') {
+          updateGridVisuals();
+        }
+      }
+
+      function finishRoundLostClassic(guess) {
+        state.roundOver = true;
+        state.streak = 0;
+        state.rounds += 1;
+        updateScoreboard();
+
+        el.guessInput.disabled = true;
+        el.submitBtn.disabled = true;
+
+        setFeedback('Você errou! O número correto era ' + String(state.secret) + '.', 'lose');
+        addHistoryEntry('Chutou ' + String(guess) + ' — errou (era ' + String(state.secret) + ').');
+        playLoseSound();
+      }
+
+      function handleGuess(rawValue) {
+        if (state.roundOver) {
+          setFeedback('A rodada já terminou. Clique em "Nova rodada" para jogar novamente.', '');
+          return;
+        }
+
+        const parsed = parseStrictGuess(rawValue);
+        if (!parsed.ok) {
+          setFeedback(parsed.message, 'hint');
+          return;
+        }
+
+        const guess = parsed.value;
+        state.attempts += 1;
+
+        if (guess === state.secret) {
+          finishRoundWon();
+          return;
+        }
+
+        if (state.mode === 'classic') {
+          finishRoundLostClassic(guess);
+          return;
+        }
+
+        if (guess < state.secret) {
+          eliminateRange(state.min, guess);
+          setFeedback('O número secreto é MAIOR que ' + String(guess) + '.', 'hint');
+          playHintSound(true);
+        } else {
+          eliminateRange(guess, state.max);
+          setFeedback('O número secreto é MENOR que ' + String(guess) + '.', 'hint');
+          playHintSound(false);
+        }
+
+        updateGridVisuals();
+        el.guessInput.value = '';
+        el.guessInput.focus();
+      }
+
+      el.guessForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        handleGuess(el.guessInput.value);
+      });
+
+      el.numberGrid.addEventListener('click', function (event) {
+        const target = event.target.closest('.num-cell');
+        if (!target || target.disabled) return;
+        handleGuess(target.dataset.num);
+      });
+
+      el.modeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const nextMode = btn.dataset.mode;
+          if (!nextMode || nextMode === state.mode) return;
+          state.mode = nextMode;
+          el.modeButtons.forEach(function (b) {
+            b.classList.toggle('active', b === btn);
+          });
+          startNewRound(false);
+        });
+      });
+
+      el.maxButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const nextMax = Number(btn.dataset.max);
+          if (![10, 50, 100].includes(nextMax) || nextMax === state.max) return;
+          state.max = nextMax;
+          el.maxButtons.forEach(function (b) {
+            b.classList.toggle('active', b === btn);
+          });
+          startNewRound(false);
+        });
+      });
+
+      el.newRoundBtn.addEventListener('click', function () {
+        startNewRound(false);
+      });
+
+      el.resetScoreBtn.addEventListener('click', function () {
+        state.wins = 0;
+        state.streak = 0;
+        state.rounds = 0;
+        updateScoreboard();
+        setFeedback('Placar zerado.', '');
+      });
+
+      el.soundBtn.addEventListener('click', function () {
+        state.soundEnabled = !state.soundEnabled;
+        renderSoundIcon();
+        if (state.soundEnabled) {
+          ensureAudioContext();
+          playTone(587.33, 0.1, 'sine', 0);
+        }
+      });
+
+      el.togglePythonBtn.addEventListener('click', function () {
+        const isOpen = el.pythonBox.classList.toggle('open');
+        el.togglePythonBtn.textContent = isOpen ? 'Ocultar código Python' : 'Ver código Python corrigido';
+      });
+
+      el.copyPythonBtn.addEventListener('click', function () {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(PYTHON_SOURCE).then(function () {
+            el.copyPythonBtn.textContent = 'Copiado!';
+            window.setTimeout(function () {
+              el.copyPythonBtn.textContent = 'Copiar Python';
+            }, 1500);
+          }).catch(function () {
+            el.copyPythonBtn.textContent = 'Erro ao copiar';
+          });
+        }
+      });
+
+      el.pythonCode.textContent = PYTHON_SOURCE;
+      renderSoundIcon();
+      updateScoreboard();
+      startNewRound(true);
+    })();
+  </script>
+</body>
+</html>
